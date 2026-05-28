@@ -1,7 +1,7 @@
-// app/(auth)/register/page.tsx (updated)
+// app/(auth)/register/page.tsx
 'use client';
 
-import { Container, Box, Typography, Paper, TextField, Button, Alert, MenuItem, Grid, Card, CardContent } from '@mui/material';
+import { Container, Box, Typography, Paper, TextField, Button, Alert, MenuItem, Grid, Card, CardContent, useMediaQuery, useTheme } from '@mui/material';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -37,6 +37,8 @@ const userTypes = [
 ];
 
 export default function RegisterPage() {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const router = useRouter();
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -48,74 +50,90 @@ export default function RegisterPage() {
     setError('');
 
     const formData = new FormData(e.currentTarget);
-    const response = await fetch('/api/auth/register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        name: formData.get('name'),
-        email: formData.get('email'),
-        password: formData.get('password'),
-        role: selectedRole,
-      }),
-    });
+    const password = formData.get('password');
+    const confirmPassword = formData.get('confirmPassword');
+    
+    if (password !== confirmPassword) {
+      setError('Passwords do not match');
+      setLoading(false);
+      return;
+    }
 
-    if (response.ok) {
-      router.push('/login?registered=true');
-    } else {
-      const data = await response.json();
-      setError(data.message || 'Registration failed');
+    try {
+      const response = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: formData.get('name'),
+          email: formData.get('email'),
+          password: password,
+          role: selectedRole,
+        }),
+      });
+
+      if (response.ok) {
+        router.push('/login?registered=true');
+      } else {
+        const data = await response.json();
+        setError(data.message || 'Registration failed');
+      }
+    } catch (err) {
+      setError('Network error. Please try again.');
+    } finally {
       setLoading(false);
     }
   };
 
   return (
     <Container maxWidth="lg">
-      <Box sx={{ mt: 4, mb: 8 }}>
-        <Paper sx={{ p: 4 }}>
-          <Typography variant="h4" align="center" gutterBottom>
+      <Box sx={{ mt: { xs: 2, sm: 4 }, mb: { xs: 4, sm: 8 }, px: { xs: 1, sm: 0 } }}>
+        <Paper sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
+          <Typography variant={isMobile ? 'h5' : 'h4'} align="center" gutterBottom>
             Create Your Account
           </Typography>
-          <Typography variant="body1" align="center" color="text.secondary" sx={{ mb: 4 }}>
+          <Typography variant="body2" align="center" color="text.secondary" sx={{ mb: 4 }}>
             Choose how you want to use Imama Bookstore
           </Typography>
 
           {/* User Type Selection */}
-          <Grid container spacing={3} sx={{ mb: 4 }}>
-            {userTypes.map((type) => (
-              <Grid item xs={12} md={4} key={type.role}>
-                <Card
-                  sx={{
-                    cursor: 'pointer',
-                    border: selectedRole === type.role ? 2 : 1,
-                    borderColor: selectedRole === type.role ? 'primary.main' : 'divider',
-                    bgcolor: selectedRole === type.role ? 'primary.light' : 'background.paper',
-                    transition: 'all 0.2s',
-                    '&:hover': { transform: 'translateY(-4px)', boxShadow: 3 },
-                  }}
-                  onClick={() => setSelectedRole(type.role)}
-                >
-                  <CardContent sx={{ textAlign: 'center' }}>
-                    <Box sx={{ color: selectedRole === type.role ? 'primary.main' : 'text.secondary', mb: 2 }}>
-                      {type.icon}
-                    </Box>
-                    <Typography variant="h6" gutterBottom>
-                      {type.title}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                      {type.description}
-                    </Typography>
-                    <Box sx={{ textAlign: 'left' }}>
-                      {type.features.map((feature, i) => (
-                        <Typography key={i} variant="caption" display="block" color="text.secondary">
-                          • {feature}
-                        </Typography>
-                      ))}
-                    </Box>
-                  </CardContent>
-                </Card>
-              </Grid>
-            ))}
-          </Grid>
+          <Box sx={{ mb: 4 }}>
+            <Grid container spacing={{ xs: 2, sm: 3 }}>
+              {userTypes.map((type) => (
+                <Grid size={{ xs: 12, md: 4 }} key={type.role}>
+                  <Card
+                    sx={{
+                      cursor: 'pointer',
+                      border: selectedRole === type.role ? 2 : 1,
+                      borderColor: selectedRole === type.role ? 'primary.main' : 'divider',
+                      bgcolor: selectedRole === type.role ? 'action.hover' : 'background.paper',
+                      transition: 'all 0.2s',
+                      '&:hover': { transform: 'translateY(-4px)', boxShadow: 3 },
+                    }}
+                    onClick={() => setSelectedRole(type.role)}
+                  >
+                    <CardContent sx={{ textAlign: 'center', p: { xs: 2, sm: 3 } }}>
+                      <Box sx={{ color: selectedRole === type.role ? 'primary.main' : 'text.secondary', mb: 2 }}>
+                        {type.icon}
+                      </Box>
+                      <Typography variant="h6" gutterBottom>
+                        {type.title}
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                        {type.description}
+                      </Typography>
+                      <Box sx={{ textAlign: 'left' }}>
+                        {type.features.map((feature, i) => (
+                          <Typography key={i} variant="caption" display="block" color="text.secondary" sx={{ py: 0.5 }}>
+                            • {feature}
+                          </Typography>
+                        ))}
+                      </Box>
+                    </CardContent>
+                  </Card>
+                </Grid>
+              ))}
+            </Grid>
+          </Box>
 
           {error && (
             <Alert severity="error" sx={{ mb: 3 }}>
@@ -125,39 +143,43 @@ export default function RegisterPage() {
 
           <form onSubmit={handleSubmit}>
             <Grid container spacing={2}>
-              <Grid item xs={12}>
+              <Grid size={{ xs: 12 }}>
                 <TextField
                   fullWidth
                   label="Full Name"
                   name="name"
                   required
+                  size={isMobile ? 'small' : 'medium'}
                 />
               </Grid>
-              <Grid item xs={12}>
+              <Grid size={{ xs: 12 }}>
                 <TextField
                   fullWidth
                   label="Email"
                   name="email"
                   type="email"
                   required
+                  size={isMobile ? 'small' : 'medium'}
                 />
               </Grid>
-              <Grid item xs={12}>
+              <Grid size={{ xs: 12 }}>
                 <TextField
                   fullWidth
                   label="Password"
                   name="password"
                   type="password"
                   required
+                  size={isMobile ? 'small' : 'medium'}
                 />
               </Grid>
-              <Grid item xs={12}>
+              <Grid size={{ xs: 12 }}>
                 <TextField
                   fullWidth
                   label="Confirm Password"
                   name="confirmPassword"
                   type="password"
                   required
+                  size={isMobile ? 'small' : 'medium'}
                 />
               </Grid>
             </Grid>
@@ -166,7 +188,7 @@ export default function RegisterPage() {
               fullWidth
               type="submit"
               variant="contained"
-              size="large"
+              size={isMobile ? 'medium' : 'large'}
               disabled={loading}
               sx={{ mt: 3 }}
             >
